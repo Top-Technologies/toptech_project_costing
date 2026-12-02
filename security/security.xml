@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+        <!-- Category -->
+        <record id="module_category_project_costing" model="ir.module.category">
+            <field name="name">Project Costing</field>
+            <field name="description">Manage project costs, overhead allocation, and profitability</field>
+            <field name="sequence">20</field>
+        </record>
+
+        <!-- Group 1: User (Read-only) -->
+        <record id="group_project_costing_user" model="res.groups">
+            <field name="name">User (Read Only)</field>
+            <field name="comment">Read-only access to projects and costing reports.</field>
+        </record>
+
+        <!-- Group 2: Project Manager -->
+        <record id="group_project_costing_pm" model="res.groups">
+            <field name="name">Project Manager</field>
+            <field name="implied_ids" eval="[(4, ref('group_project_costing_user'))]"/>
+            <field name="comment">Create and manage costing for assigned projects.</field>
+        </record>
+
+        <!-- Group 3: Finance / Admin -->
+        <record id="group_project_costing_finance" model="res.groups">
+            <field name="name">Finance / Admin</field>
+            <field name="implied_ids" eval="[(4, ref('group_project_costing_pm'))]"/>
+            <field name="comment">Manage salaries, expenses, overhead allocation engine, and cost calculations across all projects.</field>
+        </record>
+
+        <!-- Group 4: Management -->
+        <record id="group_project_costing_manager" model="res.groups">
+            <field name="name">Management</field>
+            <field name="implied_ids" eval="[(4, ref('group_project_costing_finance'))]"/>
+            <field name="comment">Full access to all projects, executive profitability, allocation overrides, and configuration.</field>
+        </record>
+
+        <!-- Automatically grant Management to Odoo System Administrators -->
+        <record id="base.group_system" model="res.groups">
+            <field name="implied_ids" eval="[(4, ref('group_project_costing_manager'))]"/>
+        </record>
+
+        <!-- Automatically grant User (Read Only) to Internal Users -->
+        <record id="base.group_user" model="res.groups">
+            <field name="implied_ids" eval="[(4, ref('group_project_costing_user'))]"/>
+        </record>
+
+        <!-- RECORD RULES -->
+        <!-- Read-only access to employees for resource planning dropdown -->
+        <record id="access_hr_employee_project_costing" model="ir.model.access">
+            <field name="name">hr.employee project costing read</field>
+            <field name="model_id" ref="hr.model_hr_employee"/>
+            <field name="group_id" ref="group_project_costing_user"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <!-- Project Manager Rule: Access only assigned projects -->
+        <record id="rule_project_costing_pm" model="ir.rule">
+            <field name="name">Project Manager Assigned Projects</field>
+            <field name="model_id" ref="model_toptech_project_costing"/>
+            <field name="domain_force">[('user_id', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('group_project_costing_pm'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <!-- Project Manager Child Model Rules -->
+        <record id="rule_project_resource_pm" model="ir.rule">
+            <field name="name">Project Manager Assigned Project Resources</field>
+            <field name="model_id" ref="model_toptech_project_resource"/>
+            <field name="domain_force">[('project_id.user_id', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('group_project_costing_pm'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="rule_project_expense_pm" model="ir.rule">
+            <field name="name">Project Manager Assigned Project Expenses</field>
+            <field name="model_id" ref="model_toptech_project_expense"/>
+            <field name="domain_force">[('project_id.user_id', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('group_project_costing_pm'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="rule_project_monthly_cost_pm" model="ir.rule">
+            <field name="name">Project Manager Assigned Project Monthly Costs</field>
+            <field name="model_id" ref="model_toptech_project_monthly_cost"/>
+            <field name="domain_force">[('project_id.user_id', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('group_project_costing_pm'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="rule_project_support_pm" model="ir.rule">
+            <field name="name">Project Manager Assigned Project Support</field>
+            <field name="model_id" ref="model_toptech_project_support"/>
+            <field name="domain_force">[('project_id.user_id', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('group_project_costing_pm'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <!-- Finance / Admin & Management Rule: Access ALL records -->
+        <record id="rule_project_costing_finance_manager" model="ir.rule">
+            <field name="name">Finance and Management All Projects</field>
+            <field name="model_id" ref="model_toptech_project_costing"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_project_costing_finance')), (4, ref('group_project_costing_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <record id="rule_project_resource_finance_manager" model="ir.rule">
+            <field name="name">Finance and Management All Project Resources</field>
+            <field name="model_id" ref="model_toptech_project_resource"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_project_costing_finance')), (4, ref('group_project_costing_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <record id="rule_project_expense_finance_manager" model="ir.rule">
+            <field name="name">Finance and Management All Project Expenses</field>
+            <field name="model_id" ref="model_toptech_project_expense"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_project_costing_finance')), (4, ref('group_project_costing_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <record id="rule_project_monthly_cost_finance_manager" model="ir.rule">
+            <field name="name">Finance and Management All Project Monthly Costs</field>
+            <field name="model_id" ref="model_toptech_project_monthly_cost"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_project_costing_finance')), (4, ref('group_project_costing_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <record id="rule_project_support_finance_manager" model="ir.rule">
+            <field name="name">Finance and Management All Project Support</field>
+            <field name="model_id" ref="model_toptech_project_support"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_project_costing_finance')), (4, ref('group_project_costing_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <!-- Multi-Company Rules -->
+        <record id="rule_project_costing_company" model="ir.rule">
+            <field name="name">Project Costing Multi-Company</field>
+            <field name="model_id" ref="model_toptech_project_costing"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_project_resource_company" model="ir.rule">
+            <field name="name">Project Resource Multi-Company</field>
+            <field name="model_id" ref="model_toptech_project_resource"/>
+            <field name="domain_force">['|', ('project_id.company_id', '=', False), ('project_id.company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_project_expense_company" model="ir.rule">
+            <field name="name">Project Expense Multi-Company</field>
+            <field name="model_id" ref="model_toptech_project_expense"/>
+            <field name="domain_force">['|', ('project_id.company_id', '=', False), ('project_id.company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_project_monthly_cost_company" model="ir.rule">
+            <field name="name">Project Monthly Cost Multi-Company</field>
+            <field name="model_id" ref="model_toptech_project_monthly_cost"/>
+            <field name="domain_force">['|', ('project_id.company_id', '=', False), ('project_id.company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_project_support_company" model="ir.rule">
+            <field name="name">Project Support Multi-Company</field>
+            <field name="model_id" ref="model_toptech_project_support"/>
+            <field name="domain_force">['|', ('project_id.company_id', '=', False), ('project_id.company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_project_overhead_company" model="ir.rule">
+            <field name="name">Project Overhead Multi-Company</field>
+            <field name="model_id" ref="model_toptech_project_overhead"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_project_overhead_alloc_company" model="ir.rule">
+            <field name="name">Project Overhead Allocation Multi-Company</field>
+            <field name="model_id" ref="model_toptech_project_overhead_allocation"/>
+            <field name="domain_force">['|', ('overhead_id.company_id', '=', False), ('overhead_id.company_id', 'in', company_ids)]</field>
+        </record>
+    </data>
+</odoo>
